@@ -1,8 +1,4 @@
-
-
 -- PHASE 1-2: 
-
-
 CREATE DATABASE IF NOT EXISTS brotify;
 USE brotify;
 
@@ -14,15 +10,12 @@ CREATE TABLE user_account (
     Account_Status ENUM('Active','Inactive') NOT NULL DEFAULT 'Active',
     CONSTRAINT uq_username UNIQUE (Username)
 );
-
-
 CREATE TABLE genre (
     Genre_ID      INT AUTO_INCREMENT PRIMARY KEY,
     Genre_Name    VARCHAR(50) NOT NULL,
     Display_Color VARCHAR(7)  NOT NULL DEFAULT '#808080',
     CONSTRAINT uq_genre_name UNIQUE (Genre_Name)
 );
-
 CREATE TABLE song (
     Song_ID      INT AUTO_INCREMENT PRIMARY KEY,
     Genre_ID     INT NOT NULL,
@@ -43,8 +36,6 @@ CREATE TABLE song (
     INDEX idx_song_title (Title),
     INDEX idx_song_artist (Artist)
 );
-
-
 CREATE TABLE liked_song (
     Like_ID    INT AUTO_INCREMENT PRIMARY KEY,
     Account_ID INT NOT NULL,
@@ -56,8 +47,6 @@ CREATE TABLE liked_song (
     CONSTRAINT fk_like_song FOREIGN KEY (Song_ID)
         REFERENCES song(Song_ID) ON UPDATE CASCADE ON DELETE CASCADE
 );
-
-
 INSERT INTO user_account (Username, Password, Role, Account_Status) VALUES
     ('admin', '$2b$10$Zr1qHq0aV8mWk3xTn5LdUeJ7sYb2PcG9hXoRtA4vNfKiEwMlSdQ6u', 'Admin', 'Active');
 
@@ -89,7 +78,6 @@ WHERE s.Title      LIKE CONCAT('%', 'neon', '%')
 
 
 -- PHASE 3: NORMALIZATION
-
 SET FOREIGN_KEY_CHECKS = 0;
 TRUNCATE TABLE liked_song;
 TRUNCATE TABLE song;
@@ -103,8 +91,6 @@ INSERT INTO user_account (Username, Password, Role, Account_Status) VALUES
     ('rohan_s', '$2b$10$pQ9rS8tU7vW6xY5zA4bC3dEfGhIjKlMnOpQrStUvWxYz012345678', 'User',  'Active'),
     ('meera_p', '$2b$10$mN2oP3qR4sT5uV6wX7yZ8aBcDeFgHiJkLmNoPqRsTuVwXyZ012345', 'User',  'Active'),
     ('karan_d', '$2b$10$kL1mN2oP3qR4sT5uV6wX7yZ8aBcDeFgHiJkLmNoPqRsTuVwXyZ0123', 'User',  'Inactive');
-
-
 INSERT INTO genre (Genre_Name, Display_Color) VALUES
     ('Pop',       '#FF4081'),
     ('Rock',      '#E53935'),
@@ -112,8 +98,6 @@ INSERT INTO genre (Genre_Name, Display_Color) VALUES
     ('Punjabi',   '#FB8C00'),
     ('Classical', '#3949AB'),
     ('Lo-fi',     '#00897B');
-
-
 INSERT INTO song (Genre_ID, Uploaded_By, Title, Artist, Duration_Sec, Cover_URL, Audio_URL, Added_On) VALUES
     (1, 1, 'Neon Skyline',      'Aria Vale',        214, '/covers/neon_skyline.jpg',  '/audio/neon_skyline.mp3',  '2026-10-01 10:15:00'),
     (1, 1, 'Golden Hour Drive', 'Luna Reyes',       198, '/covers/golden_hour.jpg',   '/audio/golden_hour.mp3',   '2026-10-01 10:20:00'),
@@ -123,8 +107,6 @@ INSERT INTO song (Genre_ID, Uploaded_By, Title, Artist, Duration_Sec, Cover_URL,
     (4, 1, 'Khet Di Dhun',      'Harman Sandhu',    231, '/covers/khet_di_dhun.jpg',  '/audio/khet_di_dhun.mp3',  '2026-10-04 11:00:00'),
     (4, 1, 'Sunset Bhangra',    'Jeet Dhillon',     189, '/covers/sunset_bhangra.jpg','/audio/sunset_bhangra.mp3','2026-10-04 11:10:00'),
     (5, 1, 'Raga Dawn',         'Pt. Anand Rao',    412, '/covers/raga_dawn.jpg',     '/audio/raga_dawn.mp3',     '2026-10-05 08:00:00');
-
-
 INSERT INTO liked_song (Account_ID, Song_ID, Liked_On) VALUES
     (2, 1, '2026-10-06 18:00:00'), (2, 3, '2026-10-06 18:05:00'),
     (2, 6, '2026-10-07 19:30:00'), (2, 8, '2026-10-08 07:45:00'),
@@ -133,17 +115,18 @@ INSERT INTO liked_song (Account_ID, Song_ID, Liked_On) VALUES
     (4, 1, '2026-10-08 12:00:00'), (4, 6, '2026-10-08 12:10:00'),
     (4, 7, '2026-10-08 12:15:00'), (5, 4, '2026-10-09 16:40:00');
 
-
 CREATE VIEW v_brotify_ur AS
 SELECT ua.Account_ID, ua.Username, ua.Password, ua.Role, ua.Account_Status,
        ls.Like_ID, ls.Song_ID, ls.Liked_On,
        s.Genre_ID, g.Genre_Name, g.Display_Color, s.Uploaded_By,
        s.Title, s.Artist, s.Duration_Sec, s.Cover_URL, s.Audio_URL, s.Added_On
 FROM liked_song ls
-JOIN user_account ua ON ua.Account_ID = ls.Account_ID
-JOIN song s          ON s.Song_ID     = ls.Song_ID
-JOIN genre g         ON g.Genre_ID    = s.Genre_ID;
-
+JOIN user_account ua 
+    ON ua.Account_ID = ls.Account_ID
+JOIN song s          
+    ON s.Song_ID = ls.Song_ID
+JOIN genre g         
+    ON g.Genre_ID = s.Genre_ID;
 
 SELECT CONSTRAINT_NAME, TABLE_NAME, COLUMN_NAME, REFERENCED_TABLE_NAME, REFERENCED_COLUMN_NAME
 FROM information_schema.KEY_COLUMN_USAGE
@@ -151,23 +134,31 @@ WHERE TABLE_SCHEMA = 'brotify' AND REFERENCED_TABLE_NAME IS NOT NULL;
 
 
 SELECT 'user_account' AS table_name, COUNT(*) AS total_rows FROM user_account
-UNION ALL SELECT 'genre',      COUNT(*) FROM genre
-UNION ALL SELECT 'song',       COUNT(*) FROM song
-UNION ALL SELECT 'liked_song', COUNT(*) FROM liked_song;
+UNION ALL SELECT 'genre',      
+    COUNT(*) FROM genre
+UNION ALL SELECT 'song',      
+    COUNT(*) FROM song
+UNION ALL SELECT 'liked_song', 
+    COUNT(*) FROM liked_song;
 
 
 SELECT s.Song_ID, s.Title, s.Artist, g.Genre_Name, ua.Username AS Uploaded_By
 FROM song s
-JOIN genre g         ON g.Genre_ID    = s.Genre_ID
-JOIN user_account ua ON ua.Account_ID = s.Uploaded_By
+JOIN genre g        
+    ON g.Genre_ID = s.Genre_ID
+JOIN user_account ua 
+    ON ua.Account_ID = s.Uploaded_By
 ORDER BY s.Song_ID;
 
 
 SELECT ls.Like_ID, ua.Username, s.Title, g.Genre_Name, ls.Liked_On
 FROM liked_song ls
-JOIN user_account ua ON ua.Account_ID = ls.Account_ID
-JOIN song s          ON s.Song_ID     = ls.Song_ID
-JOIN genre g         ON g.Genre_ID    = s.Genre_ID
+JOIN user_account ua 
+    ON ua.Account_ID = ls.Account_ID
+JOIN song s          
+    ON s.Song_ID = ls.Song_ID
+JOIN genre g         
+    ON g.Genre_ID    = s.Genre_ID
 ORDER BY ua.Username, ls.Liked_On;
 
 
@@ -192,8 +183,8 @@ ORDER BY Total_Likes DESC, s.Title
 LIMIT 4;
 
 
-SELECT (SELECT COUNT(*) FROM liked_song)                 AS liked_song_rows,
-       (SELECT COUNT(*) FROM v_brotify_ur)               AS rebuilt_rows,
+SELECT (SELECT COUNT(*) FROM liked_song)  AS liked_song_rows,
+       (SELECT COUNT(*) FROM v_brotify_ur) AS rebuilt_rows,
        (SELECT COUNT(DISTINCT Like_ID) FROM v_brotify_ur) AS distinct_like_ids;
 
 
